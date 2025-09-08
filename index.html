@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Minimal 3D Sackboy Game</title>
+<style>
+  html, body { margin:0; padding:0; overflow:hidden; }
+  canvas { display:block; }
+</style>
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/examples/js/controls/PointerLockControls.js"></script>
+<script>
+let scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+let camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+let renderer = new THREE.WebGLRenderer();
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+let controls = new THREE.PointerLockControls(camera, document.body);
+
+document.body.addEventListener('click', () => { controls.lock(); });
+
+let floor = new THREE.Mesh(
+  new THREE.BoxGeometry(50, 1, 50),
+  new THREE.MeshStandardMaterial({color:0x228B22})
+);
+floor.position.y = -0.5;
+scene.add(floor);
+
+let player = new THREE.Mesh(
+  new THREE.BoxGeometry(1,2,1),
+  new THREE.MeshStandardMaterial({color:0xffcc66})
+);
+player.position.y = 1;
+scene.add(player);
+
+let light = new THREE.DirectionalLight(0xffffff, 1);
+light.position.set(10,20,10);
+scene.add(light);
+
+camera.position.set(0,2,5);
+
+let keys = {};
+document.addEventListener('keydown', e => keys[e.code]=true);
+document.addEventListener('keyup', e => keys[e.code]=false);
+
+let velocity = new THREE.Vector3();
+let canJump = false;
+
+function animate(){
+  requestAnimationFrame(animate);
+  const delta = 0.016;
+
+  // Movement
+  if(keys['KeyW']) velocity.z=-5;
+  else if(keys['KeyS']) velocity.z=5;
+  else velocity.z=0;
+  if(keys['KeyA']) velocity.x=-5;
+  else if(keys['KeyD']) velocity.x=5;
+  else velocity.x=0;
+
+  // Jump
+  if(keys['Space'] && canJump){ velocity.y=8; canJump=false; }
+
+  velocity.y -= 20*delta; // gravity
+  player.position.addScaledVector(velocity, delta);
+  if(player.position.y<1){ player.position.y=1; velocity.y=0; canJump=true; }
+
+  camera.position.copy(player.position).add(new THREE.Vector3(0,2,0));
+  controls.getObject().position.copy(camera.position);
+
+  renderer.render(scene,camera);
+}
+
+animate();
+</script>
+</body>
+</html>
